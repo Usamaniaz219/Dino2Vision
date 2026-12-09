@@ -1,294 +1,214 @@
-# Dino2Vision: DINOv2 Fine-Tuning Framework
+# Dino2Vision
 
-A comprehensive, production-ready framework for fine-tuning DINOv2 models for both classification and segmentation tasks. Built with PyTorch and designed for scalability and ease of use.
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![timm](https://img.shields.io/badge/timm-1.x-FFD21E)](https://github.com/huggingface/pytorch-image-models)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-## 📋 Table of Contents
+Fine-tune [DINOv2](https://github.com/facebookresearch/dinov2) vision transformers for **image classification** or **semantic segmentation** from one command line.
 
-- [Features](#-features)
-- [Supported DINOv2 Models](#-supported-dinov2-models)
-- [Installation](#-installation)
-- [Quick Start](#-quick-start)
-- [Usage Examples](#-usage-examples)
-- [Custom DINOv2 Models](#-custom-dinov2-models)
-- [Project Structure](#-project-structure)
-- [Configuration](#-configuration)
-- [Training Monitoring](#-training-monitoring)
-- [Contributing](#-contributing)
-- [License](#-license)
+Pick a DINOv2 backbone from `timm`, choose how much of it to train (just the head, the last few blocks, or everything), and track the run in Weights & Biases, TensorBoard or MLflow.
 
-## ✨ Features
+## Features
 
-- **Multi-Task Support**: Classification and semantic segmentation
-- **Flexible Backbones**: Support for various DINOv2 model sizes
-- **Fine-Tuning Strategies**: Linear, partial, and full fine-tuning options
-- **Production Ready**: Logging, checkpointing, and experiment tracking
-- **Scalable Architecture**: Modular design for easy extension
-- **Multi-Framework Support**: Weights & Biases, TensorBoard, and MLflow integration
+- **Two tasks:** image classification and semantic segmentation, each with its own head on a shared DINOv2 backbone.
+- **Three fine-tuning strategies:** `linear` (train the head only), `partial` (also unfreeze the last N transformer blocks), and `full`.
+- **Any DINOv2 size from `timm`:** small, base, large and giant.
+- **Experiment tracking:** Weights & Biases, TensorBoard, MLflow, or none.
+- **Training conveniences:** AdamW with weight-decay parameter groups, gradient clipping, early stopping, per-epoch checkpoints and a `best.pt` by validation accuracy.
 
-## 🎯 Supported DINOv2 Models
+## Supported backbones
 
-The framework supports all DINOv2 models available in the `timm` library:
+| Backbone | Parameters |
+| --- | --- |
+| `vit_small_patch14_dinov2` | 21M |
+| `vit_base_patch14_dinov2` (default) | 86M |
+| `vit_large_patch14_dinov2` | 300M |
+| `vit_giant_patch14_dinov2` | 1.1B |
 
-### Standard DINOv2 Models:
-- `vit_small_patch14_dinov2` (21M params)
-- `vit_base_patch14_dinov2` (86M params) - **Recommended for most use cases**
-- `vit_large_patch14_dinov2` (300M params)
-- `vit_giant_patch14_dinov2` (1.1B params)
+## Installation
 
-### Custom DINOv2 Models:
-You can use any Vision Transformer model with DINOv2 pre-trained weights:
-- Custom patch sizes: `patch14`, `patch16`, `patch8`
-- Different model architectures
-- Domain-specific pre-trained models
+Requires Python 3.10 or newer.
 
-## 🚀 Installation
-
-### Prerequisites
-- Python 3.8+
-- PyTorch 1.9+
-- CUDA-enabled GPU (recommended)
-
-### Setup
 ```bash
-# Clone the repository
-git clone <your-repo-url>
-cd dinovision-project
+git clone https://github.com/Usamaniaz219/Dino2Vision.git
+cd Dino2Vision
 
-# Create virtual environment
-python -m venv dino_env
-source dino_env/bin/activate  # On Windows: dino_env\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 
-# Install dependencies
 pip install -r requirements.txt
 ```
 
-### Basic Requirements
-```bash
-pip install torch torchvision timm albumentations opencv-python
+For a specific CUDA or CPU-only PyTorch build, install `torch` and `torchvision` first by following the [PyTorch install guide](https://pytorch.org/get-started/locally/), then run the command above.
+
+## Dataset layout
+
+**Classification** uses torchvision's `ImageFolder` layout, with one folder per class:
+
+```
+data/
+├── train/
+│   ├── cat/  img001.jpg, img002.jpg, …
+│   └── dog/  img101.jpg, …
+└── val/
+    ├── cat/  …
+    └── dog/  …
 ```
 
-### Optional (for tracking)
-```bash
-pip install wandb tensorboard mlflow rich
+**Segmentation** expects an `images/` and a `masks/` folder in both `train` and `val`. Each mask has the image's name plus `--mask-suffix` (default `_mask.png`):
+
+```
+data/
+├── train/
+│   ├── images/  scene01.jpg, scene02.png, …
+│   └── masks/   scene01_mask.png, scene02_mask.png, …
+└── val/
+    ├── images/  …
+    └── masks/   …
 ```
 
-## ⚡ Quick Start
+Masks should be single-channel images whose pixel values are class IDs (`0` to `num_classes - 1`). Images can be `.png`, `.jpg` or `.jpeg`.
 
-### Classification Example
+## Quick start
+
+**Classification:**
+
 ```bash
 python main.py \
     --task classification \
-    --num-classes 10 \
+    --num-classes 2 \
     --train-dir ./data/train \
     --val-dir ./data/val \
-    --backbone vit_base_patch14_dinov2 \
-    --epochs 50 \
-    --batch-size 32
-```
-
-### Segmentation Example
-```bash
-python main.py \
-    --task segmentation \
-    --num-classes 21 \
-    --train-dir ./data/train \
-    --val-dir ./data/val \
-    --mask-suffix "_mask.png" \
-    --epochs 100 \
+    --epochs 20 \
     --batch-size 16
 ```
 
-## 🎯 Usage Examples
-
-### Using Different DINOv2 Models
-
-**Small Model (Fast Training)**
-```bash
-python main.py \
-    --backbone vit_small_patch14_dinov2 \
-    --batch-size 64 \
-    --epochs 30
-```
-
-**Large Model (High Accuracy)**
-```bash
-python main.py \
-    --backbone vit_large_patch14_dinov2 \
-    --batch-size 8 \
-    --epochs 100 \
-    --lr 5e-5
-```
-
-**Partial Fine-Tuning**
-```bash
-python main.py \
-    --fine-tune-strategy partial \
-    --unfreeze-blocks 2 \
-    --lr 1e-4
-```
-
-### With Experiment Tracking
-```bash
-# Weights & Biases
-python main.py --tracker wandb --experiment-name "my-experiment"
-
-# TensorBoard
-python main.py --tracker tensorboard
-
-# MLflow
-python main.py --tracker mlflow
-```
-
-## 🔧 Custom DINOv2 Models
-
-### Using Custom Pre-trained DINOv2 Models
-
-If you have custom DINOv2 pre-trained weights:
-
-```python
-# In your custom script
-import timm
-import torch
-
-# Load custom DINOv2 model
-model = timm.create_model(
-    'vit_base_patch16_224',  # Your model architecture
-    pretrained=False,
-    num_classes=0
-)
-
-# Load custom weights
-state_dict = torch.load('path/to/your/custom_dino_weights.pth')
-model.load_state_dict(state_dict)
-
-# Use with Dino2Vision
-from models.classifier import DinoClassifier
-classifier = DinoClassifier(model, num_classes=10)
-```
-
-### Supported Custom Architectures
-
-The framework can work with any Vision Transformer architecture that:
-1. Has a `forward_features` method or similar
-2. Returns token embeddings
-3. Supports patch embedding
-
-## 📁 Project Structure
-
-```
-dinovision-project/
-├── config/
-│   └── training.py          # Training configuration dataclass
-├── data/
-│   ├── datasets.py          # Dataset implementations
-│   ├── transforms.py        # Data transformations
-│   └── collate.py           # Data collation functions
-├── models/
-│   ├── backbone.py          # Backbone model utilities
-│   ├── classifier.py        # Classification head
-│   └── segmentation.py      # Segmentation head
-├── training/
-│   ├── trainer.py           # Training loop
-│   ├── evaluator.py         # Evaluation functions
-│   └── utils.py            # Training utilities
-├── tracking/
-│   └── tracker.py          # Experiment tracking
-├── utils/
-│   ├── logging.py          # Logging configuration
-│   └── helpers.py          # Helper functions
-└── main.py                 # Main entry point
-```
-
-## ⚙️ Configuration
-
-### Key Configuration Options
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `--backbone` | DINOv2 model architecture | `vit_base_patch14_dinov2` |
-| `--task` | Task type: classification/segmentation | Required |
-| `--num-classes` | Number of output classes | Required |
-| `--fine-tune-strategy` | linear/partial/full | `partial` |
-| `--unfreeze-blocks` | Number of blocks to unfreeze | `4` |
-| `--lr` | Learning rate | `1e-4` |
-| `--batch-size` | Batch size | `32` |
-| `--epochs` | Training epochs | `20` |
-
-### Full Configuration Example
+**Segmentation:**
 
 ```bash
 python main.py \
     --task segmentation \
     --num-classes 5 \
-    --backbone vit_large_patch14_dinov2 \
-    --pretrained \
-    --fine-tune-strategy partial \
-    --unfreeze-blocks 3 \
-    --epochs 100 \
-    --batch-size 8 \
-    --lr 5e-5 \
-    --weight-decay 0.01 \
-    --grad-clip 1.0 \
-    --tracker wandb \
-    --experiment-name "custom-dino-experiment" \
-    --workers 4 \
-    --early-stop 15 \
-    --seed 42
+    --train-dir ./data/train \
+    --val-dir ./data/val \
+    --mask-suffix "_mask.png" \
+    --epochs 50 \
+    --batch-size 8
 ```
 
-## 📊 Training Monitoring
+### More examples
 
-### Supported Trackers
+```bash
+# Smaller, faster backbone
+python main.py --train-dir ./data/train --val-dir ./data/val \
+    --backbone vit_small_patch14_dinov2 --batch-size 32
 
-1. **Weights & Biases**: Comprehensive experiment tracking
-   ```bash
-   wandb login
-   python main.py --tracker wandb
-   ```
+# Larger backbone with a lower learning rate
+python main.py --train-dir ./data/train --val-dir ./data/val \
+    --backbone vit_large_patch14_dinov2 --batch-size 4 --lr 5e-5
 
-2. **TensorBoard**: Traditional ML experiment tracking
-   ```bash
-   python main.py --tracker tensorboard
-   tensorboard --logdir=./logs
-   ```
+# Train only the head
+python main.py --train-dir ./data/train --val-dir ./data/val \
+    --fine-tune-strategy linear
 
-3. **MLflow**: Production experiment tracking
-   ```bash
-   python main.py --tracker mlflow
-   ```
+# Unfreeze the last 2 transformer blocks
+python main.py --train-dir ./data/train --val-dir ./data/val \
+    --fine-tune-strategy partial --unfreeze-blocks 2
+```
 
-### Metrics Tracked
-- Training/validation loss and accuracy
-- Learning rates
-- Gradient norms
-- Model checkpoints
-- Hardware utilization
+## Command-line options
 
-## 🤝 Contributing
+| Option | Description | Default |
+| --- | --- | --- |
+| `--train-dir` | Training data folder | **required** |
+| `--val-dir` | Validation data folder | **required** |
+| `--task` | `classification` or `segmentation` | `classification` |
+| `--num-classes` | Number of classes | `2` |
+| `--backbone` | `timm` DINOv2 model name | `vit_base_patch14_dinov2` |
+| `--pretrained` / `--no-pretrained` | Load pretrained DINOv2 weights | pretrained |
+| `--fine-tune-strategy` | `linear`, `partial` or `full` | `partial` |
+| `--unfreeze-blocks` | Blocks to unfreeze with `partial` | `4` |
+| `--epochs` | Training epochs | `20` |
+| `--batch-size` | Batch size | `2` |
+| `--lr` | Learning rate (AdamW) | `1e-4` |
+| `--weight-decay` | Weight decay | `0.05` |
+| `--grad-clip` | Gradient-norm clipping | `1.0` |
+| `--early-stop` | Epochs without improvement before stopping | `10` |
+| `--mask-suffix` | Mask filename suffix (segmentation) | `_mask.png` |
+| `--ckpt-dir` | Checkpoint folder | `./checkpoints` |
+| `--resume` | Checkpoint to resume from | none |
+| `--tracker` | `wandb`, `tensorboard`, `mlflow` or `none` | `wandb` |
+| `--experiment-name` | Run name for the tracker | `dinov2-training` |
+| `--log-dir` | TensorBoard log folder | `./logs` |
+| `--workers` | Data-loader workers | `1` |
+| `--seed` | Random seed | `42` |
 
-We welcome contributions! Please see our contributing guidelines for details.
+Run `python main.py --help` for the full list.
 
-### Adding New Features
+## Experiment tracking
 
-1. **New Backbones**: Add to `models/backbone.py`
-2. **New Tasks**: Create new head in `models/` directory
-3. **New Datasets**: Add to `data/datasets.py`
-4. **New Transforms**: Add to `data/transforms.py`
+Each epoch logs training and validation loss and accuracy plus the learning rate. Per-batch loss and accuracy are also logged during training. Checkpoints are uploaded as artifacts where the tracker supports it.
 
-### Reporting Issues
+```bash
+# Weights & Biases (run `wandb login` once first)
+python main.py --train-dir ./data/train --val-dir ./data/val --tracker wandb
 
-Please report bugs and feature requests via GitHub issues.
+# TensorBoard
+python main.py --train-dir ./data/train --val-dir ./data/val --tracker tensorboard
+tensorboard --logdir ./logs
 
-## 📄 License
+# MLflow
+python main.py --train-dir ./data/train --val-dir ./data/val --tracker mlflow
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+# No tracking
+python main.py --train-dir ./data/train --val-dir ./data/val --tracker none
+```
 
-## 🙏 Acknowledgments
+## Outputs
 
-- Facebook Research for the DINOv2 model
-- Ross Wightman for the `timm` library
-- Albumentations team for image transformations
+- `checkpoints/epoch_XXX.pt`: model, optimizer and config after each epoch
+- `checkpoints/best.pt`: model weights with the best validation accuracy
 
----
+## Project structure
 
-**Note**: This framework is designed for research and production use. For commercial applications, please ensure compliance with the licenses of the pre-trained models used.
+```
+├── main.py                 # CLI entry point
+├── config/training.py      # TrainConfig dataclass
+├── data/
+│   ├── datasets.py         # Segmentation dataset (image/mask pairs)
+│   ├── transforms.py       # Albumentations pipelines
+│   └── collate.py          # Batch collation
+├── models/
+│   ├── backbone.py         # Backbone loading and fine-tuning strategies
+│   ├── classifier.py       # DINOv2 backbone wrapper and classification head
+│   └── segmentation.py     # Segmentation head
+├── training/
+│   ├── trainer.py          # One training epoch
+│   ├── evaluator.py        # Validation
+│   └── utils.py
+├── tracking/tracker.py     # W&B / TensorBoard / MLflow wrapper
+└── utils/
+    ├── helpers.py          # Data loaders, model setup, epoch loop
+    └── logging.py
+```
+
+## Extending
+
+- **New task:** add a head in `models/` and wire it into `setup_model` in `utils/helpers.py`.
+- **New dataset format:** add a dataset class in `data/datasets.py`.
+- **New augmentations:** edit `data/transforms.py`.
+
+Bug reports and feature requests are welcome in [GitHub Issues](https://github.com/Usamaniaz219/Dino2Vision/issues).
+
+## Acknowledgments
+
+- [DINOv2](https://github.com/facebookresearch/dinov2) by Meta AI Research
+- [timm](https://github.com/huggingface/pytorch-image-models) by Ross Wightman and Hugging Face
+- [Albumentations](https://albumentations.ai/)
+
+Pretrained DINOv2 weights have their own license. Check it before commercial use.
+
+## License
+
+Released under the [MIT License](LICENSE).
