@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+dino_env/
+
+# Environment files
+.env
+.env.*
+
+# Training outputs
+checkpoints/
+logs/
+wandb/
+mlruns/
+*.pth
+*.pt
+
+# Datasets
+data/train/
+data/val/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
