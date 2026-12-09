@@ -81,7 +81,8 @@ def main():
     set_seed(cfg.seed)
     
     # Setup device
-    device = torch.device('cpu')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    logging.info(f"Using device: {device}")
     
     # Create data loaders
     train_loader, val_loader, criterion = create_data_loaders(cfg, args.train_dir, args.val_dir)
@@ -90,19 +91,19 @@ def main():
     model = setup_model(cfg, device)
     
     # Setup optimizer and scaler
-    # scaler = torch.cuda.amp.GradScaler(enabled=cfg.amp and device.type == 'cuda')
-    # scaler = torch.cuda.amp.GradScaler(enabled=cfg.amp and device.type == 'cpu')
-    scaler = None
+    # Mixed precision is only used on CUDA; on CPU training runs in full precision
+    scaler = torch.amp.GradScaler('cuda') if cfg.amp and device.type == 'cuda' else None
     optimizer = torch.optim.AdamW(param_groups(model, cfg.weight_decay), lr=cfg.lr)
     
     # Resume from checkpoint if specified
     start_epoch = 0
     best_val_acc = -1.0
     if cfg.resume and os.path.exists(cfg.resume):
-        ckpt = torch.load(cfg.resume, map_location='cpu')
+        ckpt = torch.load(cfg.resume, map_location=device)
         model.load_state_dict(ckpt['model'])
         optimizer.load_state_dict(ckpt['optim'])
-        scaler.load_state_dict(ckpt['scaler'])
+        if scaler is not None and ckpt.get('scaler') is not None:
+            scaler.load_state_dict(ckpt['scaler'])
         start_epoch = ckpt.get('epoch', 0) + 1
         best_val_acc = ckpt.get('best_val_acc', best_val_acc)
         logging.info(f"Resumed from {cfg.resume} at epoch {start_epoch}")
@@ -119,7 +120,8 @@ def main():
     # Run training
     best_val_acc = run_training_epochs(
         cfg, model, train_loader, val_loader, criterion, 
-        optimizer, scaler, device, tracker
+        optimizer, scaler, device, tracker,
+        start_epoch=start_epoch, best_val_acc=best_val_acc
     )
     
     # Finish tracking

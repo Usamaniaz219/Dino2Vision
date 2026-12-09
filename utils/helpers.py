@@ -90,13 +90,13 @@ def setup_model(cfg, device):
 
 
 def run_training_epochs(cfg, model, train_loader, val_loader, criterion, 
-                       optimizer, scaler, device, tracker):
+                       optimizer, scaler, device, tracker,
+                       start_epoch=0, best_val_acc=-1.0):
     """Run the main training loop"""
-    best_val_acc = -1.0
     os.makedirs(cfg.ckpt_dir, exist_ok=True)
     patience = 0
     
-    for epoch in range(cfg.epochs):
+    for epoch in range(start_epoch, cfg.epochs):
         # Training
         tr_loss, tr_acc, tr_time = train_one_epoch(
             model, train_loader, criterion, optimizer, device, scaler, 
@@ -133,7 +133,7 @@ def run_training_epochs(cfg, model, train_loader, val_loader, criterion,
             'epoch': epoch,
             'model': model.state_dict(),
             'optim': optimizer.state_dict(),
-            'scaler': scaler.state_dict(),
+            'scaler': scaler.state_dict() if scaler is not None else None,
             'best_val_acc': best_val_acc,
             'cfg': cfg.__dict__
         }, ckpt_path)
