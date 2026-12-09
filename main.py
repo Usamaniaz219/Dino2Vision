@@ -11,7 +11,7 @@ from tracking.tracker import TrackerType, ExperimentTracker
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Train DINOv3 for classification/segmentation")
+    p = argparse.ArgumentParser(description="Fine-tune DINOv2 for classification or segmentation")
     p.add_argument('--task', type=str,default='classification', choices=['classification', 'segmentation'])
     p.add_argument('--num-classes', type=int, default=2)
     p.add_argument('--backbone', type=str, default='vit_base_patch14_dinov2', help='e.g., vit_small/base/large/giant2')
@@ -31,11 +31,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--workers', type=int, default=1)
     p.add_argument('--resume', type=str, default=None)
-    p.add_argument('--train-dir', type=str,default=r'C:\Users\osama\OneDrive\Desktop\Usama_dev\Fine_tuning_DINOv3\data\train')
-    p.add_argument('--val-dir', type=str,default=r'C:\Users\osama\OneDrive\Desktop\Usama_dev\Fine_tuning_DINOv3\data\val')
+    p.add_argument('--train-dir', type=str, required=True, help='Training data folder (see "Dataset layout" in the README)')
+    p.add_argument('--val-dir', type=str, required=True, help='Validation data folder (same layout as --train-dir)')
     p.add_argument('--mask-suffix', type=str, default='_mask.png')
     p.add_argument('--tracker', type=str, default='wandb', choices=['wandb', 'tensorboard', 'mlflow', 'none'])
-    p.add_argument('--experiment-name', type=str, default='dinov3-training')
+    p.add_argument('--experiment-name', type=str, default='dinov2-training')
     p.add_argument('--log-dir', type=str, default='./logs')
     p.add_argument('--log-level', type=str, default='INFO', choices=['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'])
     p.add_argument('--log-file', type=str, default=None)

@@ -23,7 +23,7 @@ class TrainConfig:
     resume: Optional[str] = None
     mask_suffix: str = "_mask.png"
     tracker: str = "none"
-    experiment_name: str = "dinov3-training"
+    experiment_name: str = "dinov2-training"
     log_dir: str = "./logs"
     local_rank: int = 0
     log_level: str = "INFO"

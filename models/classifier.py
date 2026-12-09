@@ -11,7 +11,7 @@ import timm
 
 class DinoV2BackboneWrapper(nn.Module):
     """
-    Wrapper for DINOv3 backbones to provide consistent interface.
+    Wrapper for DINOv2 backbones to provide consistent interface.
     """
     
     def __init__(self, backbone: nn.Module):
@@ -45,7 +45,7 @@ class DinoV2BackboneWrapper(nn.Module):
         if hasattr(self.backbone, 'forward_features'):
             return self.backbone.forward_features(x)
         else:
-            # Fallback for DINOv3 models
+            # Fallback for DINOv2 models
             return self.backbone.get_intermediate_layers(x, n=1, return_class_token=True)[0]
     
     def get_grid_size(self, x: torch.Tensor) -> Tuple[int, int]:
@@ -73,7 +73,7 @@ class DinoV2BackboneWrapper(nn.Module):
                 if isinstance(ps, int):
                     return (ps, ps)
                 return tuple(ps)
-        return (14, 14)  # Default for DINOv3
+        return (14, 14)  # Default for DINOv2
     
     @property
     def num_features(self) -> int:
@@ -86,7 +86,7 @@ class DinoV2BackboneWrapper(nn.Module):
 
 class DinoClassifier(nn.Module):
     """
-    Production-ready DINOv3 classifier for various tasks.
+    Production-ready DINOv2 classifier for various tasks.
     """
     
     def __init__(
@@ -155,11 +155,11 @@ def create_dino_classifier(
     pretrained: bool = True,
     **kwargs
 ) -> DinoClassifier:
-    """Create a DINOv3 classifier."""
+    """Create a DINOv2 classifier."""
     try:
         backbone = timm.create_model(model_name, pretrained=pretrained, num_classes=0)
         return DinoClassifier(backbone, num_classes, **kwargs)
     except ImportError:
-        raise ImportError("timm library is required for DINOv3 models")
+        raise ImportError("timm library is required for DINOv2 models")
     except Exception as e:
         raise ValueError(f"Failed to create model {model_name}: {e}")

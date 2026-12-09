@@ -8,7 +8,7 @@ from .classifier import DinoV2BackboneWrapper
 
 class DinoV2SegHead(nn.Module):
     """
-    Production-ready DINOv3 segmentation head.
+    Production-ready DINOv2 segmentation head.
     """
     
     def __init__(
@@ -100,7 +100,7 @@ class DinoV2SegHead(nn.Module):
         gh, gw = grid_size
         expected_tokens = gh * gw
         
-        # Handle class token (DINOv3 typically includes it)
+        # Handle class token (DINOv2 typically includes it)
         if N == expected_tokens + 1:
             tokens = tokens[:, 1:, :]  # Remove class token
         elif N != expected_tokens:
@@ -121,7 +121,7 @@ class DinoV2SegHead(nn.Module):
         B, _, H, W = x.shape
         
         try:
-            # Extract tokens using DINOv3's feature extraction
+            # Extract tokens using DINOv2's feature extraction
             tokens = self.backbone.forward_features(x)
             
             # Get grid size
@@ -167,11 +167,11 @@ def create_dino_segmentation(
     pretrained: bool = True,
     **kwargs
 ) -> DinoV2SegHead:
-    """Create a DINOv3 segmentation model."""
+    """Create a DINOv2 segmentation model."""
     try:
         backbone = timm.create_model(model_name, pretrained=pretrained, num_classes=0)
         return DinoV2SegHead(backbone, num_classes, **kwargs)
     except ImportError:
-        raise ImportError("timm library is required for DINOv3 models")
+        raise ImportError("timm library is required for DINOv2 models")
     except Exception as e:
         raise ValueError(f"Failed to create model {model_name}: {e}")
