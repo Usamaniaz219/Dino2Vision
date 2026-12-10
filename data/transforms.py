@@ -1,9 +1,5 @@
-import torch
-from torchvision.transforms import functional as TF
-import timm
 from timm.data import resolve_data_config
 from timm.data.transforms_factory import create_transform
-from typing import Tuple
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
 

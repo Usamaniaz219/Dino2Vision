@@ -1,7 +1,5 @@
 import torch
 from torchvision.transforms import functional as TF
-from typing import Tuple, Callable, Any
-import functools
 from PIL import Image
 import numpy as np
 

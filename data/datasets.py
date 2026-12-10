@@ -3,8 +3,6 @@ from typing import Callable, Optional, List, Tuple, Dict
 from torch.utils.data import Dataset
 import numpy as np
 import cv2
-import albumentations as A
-from albumentations.pytorch import ToTensorV2
 
 
 class SegmentationDataset(Dataset):

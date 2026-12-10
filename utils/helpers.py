@@ -6,7 +6,6 @@ from torchvision import datasets
 import torch.nn as nn
 import logging
 
-from config.training import TrainConfig
 from data.transforms import build_transforms
 # from data.collate import collate_with_transform_classification, collate_with_transform_segmentation
 from data.collate import create_collate_fn
@@ -14,11 +13,8 @@ from data.datasets import SegmentationDataset
 from models.backbone import build_backbone, apply_fine_tune_strategy
 from models.classifier import DinoClassifier
 from models.segmentation import DinoV2SegHead
-from tracking.tracker import TrackerType, ExperimentTracker
 from training.trainer import train_one_epoch
 from training.evaluator import evaluate
-from training.utils import param_groups
-from utils.logging import setup_logging
 
 
 

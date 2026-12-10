@@ -1,11 +1,6 @@
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-from typing import Tuple, Optional, Dict, List, Any, Union
-import math
-import warnings
-import logging
-from functools import partial
+from typing import Tuple
 import timm
 
 

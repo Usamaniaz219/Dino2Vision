@@ -75,7 +75,7 @@ def main():
     print('configuration',cfg)
     # Setup logging
     log_level = getattr(logging, cfg.log_level.upper(), logging.INFO)
-    logger = setup_logging(log_level=log_level, log_file=cfg.log_file)
+    setup_logging(log_level=log_level, log_file=cfg.log_file)
     
     # Set seed for reproducibility
     set_seed(cfg.seed)

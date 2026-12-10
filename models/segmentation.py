@@ -1,7 +1,8 @@
+import timm
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from typing import Tuple, Optional
+from typing import Tuple
 import logging
 from .classifier import DinoV2BackboneWrapper
 
