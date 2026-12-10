@@ -1,5 +1,6 @@
 # Dino2Vision
 
+[![CI](https://github.com/Usamaniaz219/Dino2Vision/actions/workflows/ci.yml/badge.svg)](https://github.com/Usamaniaz219/Dino2Vision/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![timm](https://img.shields.io/badge/timm-1.x-FFD21E)](https://github.com/huggingface/pytorch-image-models)
@@ -188,10 +189,20 @@ python main.py --train-dir ./data/train --val-dir ./data/val --tracker none
 │   ├── evaluator.py        # Validation
 │   └── utils.py
 ├── tracking/tracker.py     # W&B / TensorBoard / MLflow wrapper
-└── utils/
-    ├── helpers.py          # Data loaders, model setup, epoch loop
-    └── logging.py
+├── utils/
+│   ├── helpers.py          # Data loaders, model setup, epoch loop
+│   └── logging.py
+└── tests/                  # Pytest suite (CPU, no weight downloads)
 ```
+
+## Tests
+
+```bash
+pip install pytest
+pytest -v
+```
+
+The tests run on CPU with a randomly initialised `vit_small_patch14_dinov2`, so they need no GPU and download no weights. Unit tests check model output shapes and the three fine-tuning strategies. End-to-end tests run `main.py` on tiny generated datasets: classification for two epochs and then a resume, and segmentation for one epoch, with checkpoints checked after each run.
 
 ## Extending
 
